@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gesturevoice_db
+      POSTGRES_USER: gesturevoice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_pg_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gesturevoice -d gesturevoice_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:-replace-with-secure-random-secret-key}
+      DATABASE_URL: postgresql+psycopg://gesturevoice:${POSTGRES_PASSWORD:-change_this_pg_password}@postgres:5432/gesturevoice_db
+      CORS_ORIGINS: http://localhost:5173,http://localhost
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-builtin_mymemory}
+      TTS_PROVIDER: ${TTS_PROVIDER:-browser}
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  pgdata:
+  uploads:
