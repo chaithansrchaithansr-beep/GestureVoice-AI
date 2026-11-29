@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -11,13 +12,20 @@ class Base(DeclarativeBase):
 def _build_engine():
     settings = get_settings()
     connect_args = {}
+    engine_kwargs: dict = {
+        "pool_pre_ping": True,
+        "future": True,
+    }
     if settings.DATABASE_URL.startswith("sqlite"):
         connect_args = {"check_same_thread": False}
+    elif settings.is_vercel:
+        # Serverless functions should not keep persistent connection pools open across freezes.
+        engine_kwargs["poolclass"] = NullPool
+
     eng = create_engine(
         settings.DATABASE_URL,
         connect_args=connect_args,
-        pool_pre_ping=True,
-        future=True,
+        **engine_kwargs,
     )
     if settings.DATABASE_URL.startswith("sqlite"):
         @event.listens_for(eng, "connect")

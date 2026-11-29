@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,11 +14,15 @@ from app.database.session import engine
 
 cfg = get_settings()
 setup_logging(cfg.DEBUG)
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        logger.warning("Database schema initialization skipped or deferred: %s", exc)
     yield
 
 
@@ -44,7 +49,11 @@ app.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
 
 @app.get("/health", tags=["System"])
 def health_check():
-    return {"status": "ok", "app": cfg.APP_NAME}
+    return {
+        "status": "ok",
+        "app": cfg.APP_NAME,
+        "environment": "vercel" if cfg.is_vercel else cfg.APP_ENV,
+    }
 
 
 app.include_router(auth.router, prefix=cfg.API_PREFIX)
