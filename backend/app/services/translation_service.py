@@ -393,6 +393,60 @@ OFFLINE_PHRASEBOOK: dict[str, dict[str, str]] = {
         "ja": "痛みがあります。",
         "zh": "我很痛。",
     },
+    "good night": {
+        "kn": "ಶುಭ ರಾತ್ರಿ.",
+        "hi": "शुभ रात्रि।",
+        "te": "శుభ రాత్రి.",
+        "ta": "இனிய இரவு வணக்கம்.",
+        "ml": "ശുഭ രാത്രി.",
+        "mr": "शुभ रात्री.",
+        "bn": "শুভ রাত্রি।",
+        "gu": "શુભ રાત્રિ.",
+        "pa": "ਸ਼ੁਭ ਰਾਤ।",
+        "ur": "شب بخیر۔",
+        "es": "Buenas noches.",
+        "fr": "Bonne nuit.",
+        "de": "Gute Nacht.",
+        "ar": "تصبح على خير.",
+        "ja": "おやすみなさい。",
+        "zh": "晚安。",
+    },
+    "i am tired": {
+        "kn": "ನನಗೆ ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ.",
+        "hi": "मैं थक गया हूँ।",
+        "te": "నేను అలసిపోయాను.",
+        "ta": "நான் சோர்வாக இருக்கிறேன்.",
+        "ml": "എനിക്ക് ക്ഷീണമുണ്ട്.",
+        "mr": "मी थकलो आहे.",
+        "bn": "আমি ক্লান্ত।",
+        "gu": "હું થાકી ગયો છું.",
+        "pa": "ਮੈਂ ਥੱਕ ਗਿਆ ਹਾਂ।",
+        "ur": "میں تھک گیا ہوں۔",
+        "es": "Estoy cansado.",
+        "fr": "Je suis fatigué.",
+        "de": "Ich bin müde.",
+        "ar": "أنا متعب.",
+        "ja": "疲れました。",
+        "zh": "我累了。",
+    },
+    "please help me": {
+        "kn": "ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ.",
+        "hi": "कृपया मेरी मदद करें।",
+        "te": "దయచేసి నాకు సహాయం చేయండి.",
+        "ta": "தயவுசெய்து எனக்கு உதவுங்கள்.",
+        "ml": "ദയവായി എന്നെ സഹായിക്കൂ.",
+        "mr": "कृपया मला मदत करा.",
+        "bn": "দয়া করে আমাকে সাহায্য করুন।",
+        "gu": "કૃપા કરીને મને મદદ કરો.",
+        "pa": "ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੀ ਮਦਦ ਕਰੋ।",
+        "ur": "براہ کرم میری مدد کریں۔",
+        "es": "Por favor ayúdame.",
+        "fr": "S'il vous plaît aidez-moi.",
+        "de": "Bitte helfen Sie mir.",
+        "ar": "من فضلك ساعدني.",
+        "ja": "助けてください。",
+        "zh": "请帮帮我。",
+    },
     "emergency i need urgent medical help": {
         "kn": "ತುರ್ತು ಪರಿಸ್ಥಿತಿ! ನನಗೆ ತಕ್ಷಣ ವೈದ್ಯಕೀಯ ಸಹಾಯ ಬೇಕು.",
         "hi": "आपातकाल! मुझे तुरंत चिकित्सा सहायता चाहिए।",
@@ -565,7 +619,19 @@ def translate_text(
 
     if not translated:
         try:
-            cand = _translate_google_gtx(clean_text, src_lang, target_language)
+            explicit_src = _detect_script_language(clean_text) if src_lang == "auto" else src_lang
+            if explicit_src == target_language and src_lang == "auto":
+                return {
+                    "source_text": clean_text,
+                    "source_language": explicit_src,
+                    "target_language": target_language,
+                    "translated_text": clean_text,
+                    "provider": "identity_detected",
+                    "cached": False,
+                    "is_fallback_untranslated": False,
+                    "warning": None,
+                }
+            cand = _translate_google_gtx(clean_text, explicit_src, target_language)
             if cand and _is_valid_translation(clean_text, cand, target_language):
                 translated = cand
                 used_provider = "google_neural"
@@ -574,12 +640,17 @@ def translate_text(
 
     if not translated:
         try:
-            cand = _translate_lingva(clean_text, src_lang, target_language)
+            from deep_translator import GoogleTranslator
+
+            dt_src = _detect_script_language(clean_text) if src_lang == "auto" else src_lang
+            dt_target = "zh-CN" if target_language == "zh" else target_language
+            dt_source = "zh-CN" if dt_src == "zh" else dt_src
+            cand = GoogleTranslator(source=dt_source, target=dt_target).translate(clean_text)
             if cand and _is_valid_translation(clean_text, cand, target_language):
                 translated = cand
-                used_provider = "lingva"
+                used_provider = "deep_google"
         except Exception as exc:
-            logger.warning("Lingva translate fallback error: %s", exc)
+            logger.warning("deep-translator fallback error: %s", exc)
 
     if not translated:
         try:

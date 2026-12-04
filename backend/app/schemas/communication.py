@@ -42,6 +42,7 @@ class SpeechResponse(BaseModel):
     mime_type: Optional[str] = None
     text: str
     voice_gender: str
+    voice_used: Optional[str] = None
     speech_rate: float
     speech_volume: float
     warning: Optional[str] = None

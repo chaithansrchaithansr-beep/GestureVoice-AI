@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { GlassCard } from "../components/GlassCard";
 import { useAuth } from "../context/AuthContext";
-import { api, ApiError } from "../services/api";
+import { api, ApiError, resolveAssetUrl } from "../services/api";
 import { VoiceProfile } from "../types";
 import { SUPPORTED_LANGUAGES } from "../utils/languages";
 
@@ -153,7 +153,7 @@ export const SettingsPage: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-700 overflow-hidden flex items-center justify-center text-lg font-bold text-sky-300">
               {user?.profile?.avatar_url ? (
                 <img
-                  src={user.profile.avatar_url}
+                  src={resolveAssetUrl(user.profile.avatar_url)}
                   alt="Profile avatar"
                   className="w-full h-full object-cover"
                 />

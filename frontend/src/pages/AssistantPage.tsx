@@ -156,7 +156,15 @@ export const AssistantPage: React.FC = () => {
                   <div className="flex items-center gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => navigate("/create-gesture")}
+                      onClick={() =>
+                        navigate(
+                          `/create-gesture?templateName=${encodeURIComponent(
+                            g.name
+                          )}&templateMsg=${encodeURIComponent(
+                            g.message
+                          )}&templateCat=${encodeURIComponent(g.category)}`
+                        )
+                      }
                       className="px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/35 text-xs font-semibold text-sky-200 inline-flex items-center gap-1"
                     >
                       <PlusCircle className="w-3.5 h-3.5" /> Record This Gesture

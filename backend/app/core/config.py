@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> List[str]:
         origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
         if is_vercel_runtime():
+            default_vercel_frontend = "https://gesture-voice-ai-one.vercel.app"
+            if default_vercel_frontend not in origins:
+                origins.append(default_vercel_frontend)
             for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
                 host = os.getenv(env_key, "").strip()
                 if host:

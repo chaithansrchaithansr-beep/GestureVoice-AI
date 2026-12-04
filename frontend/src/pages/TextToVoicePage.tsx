@@ -44,6 +44,12 @@ export const TextToVoicePage: React.FC = () => {
   const [speechRate, setSpeechRate] = useState(settings?.speech_rate ?? 1.0);
   const [speechVolume, setSpeechVolume] = useState(settings?.speech_volume ?? 1.0);
   const [voiceGender, setVoiceGender] = useState(settings?.preferred_voice_gender || "female");
+  const [selectedNeuralVoice, setSelectedNeuralVoice] = useState("");
+  const [neuralVoices, setNeuralVoices] = useState<{
+    male: { id: string; label: string }[];
+    female: { id: string; label: string }[];
+  }>({ male: [], female: [] });
+  const [autoTranslate, setAutoTranslate] = useState(true);
 
   const [translated, setTranslated] = useState<TranslationResult | null>(null);
   const [backTranslation, setBackTranslation] = useState<string | null>(null);
@@ -95,6 +101,29 @@ export const TextToVoicePage: React.FC = () => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    api
+      .get<Record<string, { male: { id: string; label: string }[]; female: { id: string; label: string }[] }>>(
+        `/speech/voices?language=${encodeURIComponent(targetLang)}`
+      )
+      .then((res) => {
+        const entry = res[targetLang] || { male: [], female: [] };
+        setNeuralVoices(entry);
+        const list = voiceGender === "male" ? entry.male : entry.female;
+        setSelectedNeuralVoice(list[0]?.id || "");
+      })
+      .catch(() => setNeuralVoices({ male: [], female: [] }));
+  }, [targetLang, voiceGender]);
+
+  useEffect(() => {
+    if (!autoTranslate || !text.trim() || sourceLang === targetLang) return;
+    const handle = window.setTimeout(() => {
+      void handleTranslate(text, sourceLang, targetLang);
+    }, 650);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, sourceLang, targetLang, autoTranslate]);
 
   const handleTranslate = async (
     sourceText = text,
@@ -148,6 +177,7 @@ export const TextToVoicePage: React.FC = () => {
       const speech = await api.post<{
         mode: string;
         provider: string;
+        voice_used?: string | null;
         audio_base64?: string | null;
         mime_type?: string | null;
         warning?: string | null;
@@ -155,6 +185,7 @@ export const TextToVoicePage: React.FC = () => {
         text: messageText,
         language: langCode,
         voice_gender: voiceGender,
+        voice_name: selectedNeuralVoice || undefined,
         speech_rate: speechRate,
         speech_volume: speechVolume,
       });
@@ -170,8 +201,8 @@ export const TextToVoicePage: React.FC = () => {
         speech.warning
           ? speech.warning
           : speech.mode === "server_audio"
-          ? `Playing native ${getLanguageMeta(langCode).name} audio (${speech.provider})`
-          : `Playing device voice (${getLanguageMeta(langCode).name})`
+          ? `Playing ${voiceGender.toUpperCase()} voice (${speech.voice_used || speech.provider})`
+          : `Playing device ${voiceGender} voice (${getLanguageMeta(langCode).name})`
       );
 
       speakMessage({
@@ -419,22 +450,51 @@ export const TextToVoicePage: React.FC = () => {
             </div>
 
             {/* Inline Voice Studio Tuning */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                  Voice Style
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
+                  Voice Gender
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                  {(["female", "male"] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setVoiceGender(g)}
+                      className={`py-1.5 rounded-lg text-xs font-bold capitalize transition ${
+                        voiceGender === g
+                          ? "bg-gradient-to-r from-sky-500/30 to-violet-500/30 text-white border border-sky-400/40"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
+                  Neural Voice Profile
                 </label>
                 <select
-                  value={voiceGender}
-                  onChange={(e) => setVoiceGender(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                  aria-label="Neural voice profile"
+                  value={selectedNeuralVoice}
+                  onChange={(e) => setSelectedNeuralVoice(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
                 >
-                  <option value="female">Female Voice</option>
-                  <option value="male">Male Voice</option>
+                  {(voiceGender === "male" ? neuralVoices.male : neuralVoices.female).length > 0 ? (
+                    (voiceGender === "male" ? neuralVoices.male : neuralVoices.female).map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">Auto ({voiceGender} voice)</option>
+                  )}
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
                   Speed: {speechRate.toFixed(2)}x
                 </label>
                 <input
@@ -448,9 +508,20 @@ export const TextToVoicePage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                  Volume: {Math.round(speechVolume * 100)}%
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-400">
+                    Volume: {Math.round(speechVolume * 100)}%
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-[10px] text-sky-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoTranslate}
+                      onChange={(e) => setAutoTranslate(e.target.checked)}
+                      className="accent-sky-400"
+                    />
+                    Live
+                  </label>
+                </div>
                 <input
                   type="range"
                   min="0.1"

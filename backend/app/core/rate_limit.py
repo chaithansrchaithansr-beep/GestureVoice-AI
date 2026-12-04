@@ -17,7 +17,17 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         settings = get_settings()
         limit = settings.RATE_LIMIT_PER_MINUTE
-        if limit <= 0 or request.url.path in ("/health", "/docs", "/openapi.json"):
+        if limit <= 0 or request.url.path in (
+            "/",
+            "/health",
+            "/api/health",
+            "/docs",
+            "/api/docs",
+            "/redoc",
+            "/api/redoc",
+            "/openapi.json",
+            "/api/openapi.json",
+        ):
             return await call_next(request)
 
         client_ip = request.client.host if request.client else "unknown"

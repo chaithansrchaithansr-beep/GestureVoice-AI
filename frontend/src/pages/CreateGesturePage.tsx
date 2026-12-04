@@ -40,11 +40,14 @@ export const CreateGesturePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const retrainId = searchParams.get("retrain");
+  const templateName = searchParams.get("templateName");
+  const templateMsg = searchParams.get("templateMsg");
+  const templateCat = searchParams.get("templateCat");
 
   const [step, setStep] = useState(1);
   // Step 1
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("daily");
+  const [name, setName] = useState(templateName || "");
+  const [category, setCategory] = useState(templateCat || "daily");
   const [gestureType, setGestureType] = useState<"static" | "dynamic">("dynamic");
   const [isEmergency, setIsEmergency] = useState(false);
 
@@ -59,7 +62,7 @@ export const CreateGesturePage: React.FC = () => {
   const recordingBufferRef = useRef<LandmarkFrame[]>([]);
 
   // Step 4 Meaning
-  const [meaning, setMeaning] = useState("");
+  const [meaning, setMeaning] = useState(templateMsg || "");
 
   // Step 5 Language
   const [language, setLanguage] = useState(settings?.preferred_language || "en");
@@ -73,6 +76,10 @@ export const CreateGesturePage: React.FC = () => {
   const [speechVolume, setSpeechVolume] = useState(settings?.speech_volume ?? 1.0);
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.72);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [neuralVoices, setNeuralVoices] = useState<{
+    male: { id: string; label: string }[];
+    female: { id: string; label: string }[];
+  }>({ male: [], female: [] });
 
   // Step 7 Save & Test
   const [saving, setSaving] = useState(false);
@@ -103,6 +110,12 @@ export const CreateGesturePage: React.FC = () => {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+    api
+      .get<Record<string, { male: { id: string; label: string }[]; female: { id: string; label: string }[] }>>(
+        `/speech/voices?language=${encodeURIComponent(language)}`
+      )
+      .then((res) => setNeuralVoices(res[language] || { male: [], female: [] }))
+      .catch(() => setNeuralVoices({ male: [], female: [] }));
   }, [language]);
 
   useEffect(() => {
@@ -715,27 +728,44 @@ export const CreateGesturePage: React.FC = () => {
           <h2 className="text-lg font-bold text-white">Step 6: Configure Voice & Speech</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Voice Style</label>
-              <select
-                value={voiceGender}
-                onChange={(e) => setVoiceGender(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-white text-sm"
-              >
-                <option value="female">Female Voice (when available)</option>
-                <option value="male">Male Voice (when available)</option>
-              </select>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Voice Gender</label>
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-700">
+                {(["female", "male"] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      setVoiceGender(g);
+                      const first = (g === "male" ? neuralVoices.male : neuralVoices.female)[0];
+                      setVoiceName(first?.id || "");
+                    }}
+                    className={`py-2 rounded-lg text-xs font-bold capitalize transition ${
+                      voiceGender === g
+                        ? "bg-gradient-to-r from-sky-500/30 to-violet-500/30 text-white border border-sky-400/50"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {g} Voice
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Regional System Voice
+                Neural & Regional Voice
               </label>
               <select
                 value={voiceName}
                 onChange={(e) => setVoiceName(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-white text-sm"
               >
-                <option value="">Auto-select best regional voice</option>
+                <option value="">Auto-select best {voiceGender} voice</option>
+                {(voiceGender === "male" ? neuralVoices.male : neuralVoices.female).map((nv) => (
+                  <option key={nv.id} value={nv.id}>
+                    {nv.label} (Neural MP3)
+                  </option>
+                ))}
                 {browserVoices.map((v) => (
                   <option key={v.name} value={v.name}>
                     {v.name} ({v.lang})

@@ -16,7 +16,7 @@ from app.schemas.communication import (
     VoicePreferenceOut,
 )
 from app.services.translation_service import SUPPORTED_LANGUAGES, translate_text
-from app.services.tts_service import generate_speech_payload
+from app.services.tts_service import generate_speech_payload, list_voices_for_language
 
 router = APIRouter(tags=["Multilingual Communication & Speech"])
 
@@ -27,6 +27,11 @@ def list_supported_languages():
         {"code": code, **meta}
         for code, meta in SUPPORTED_LANGUAGES.items()
     ]
+
+
+@router.get("/speech/voices")
+def list_neural_voices(language: str | None = Query(default=None)):
+    return list_voices_for_language(language)
 
 
 @router.post("/translate", response_model=TranslateResponse)
@@ -57,6 +62,7 @@ def generate_speech_endpoint(
         text=payload.text,
         language=payload.language,
         voice_gender=payload.voice_gender,
+        voice_name=payload.voice_name,
         speech_rate=payload.speech_rate,
         speech_volume=payload.speech_volume,
         requested_provider=payload.provider,

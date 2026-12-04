@@ -1,5 +1,40 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+const DEFAULT_VERCEL_BACKEND_API = "https://gesture-voice-ai-5g9z.vercel.app/api";
+
+function resolveApiBase(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured) {
+    const trimmed = configured.replace(/\/+$/, "");
+    if (/^https?:\/\//i.test(trimmed)) {
+      try {
+        const url = new URL(trimmed);
+        if (!url.pathname || url.pathname === "/") {
+          return `${trimmed}/api`;
+        }
+      } catch {
+        // use trimmed value as provided
+      }
+    }
+    return trimmed;
+  }
+
+  if (typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app")) {
+    return DEFAULT_VERCEL_BACKEND_API;
+  }
+  return "/api";
+}
+
+const API_BASE = resolveApiBase();
 const TOKEN_STORAGE_KEY = "gesturevoice_access_token";
+
+export function resolveAssetUrl(path?: string | null): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  if (API_BASE.startsWith("http")) {
+    const origin = new URL(API_BASE).origin;
+    return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  return path;
+}
 
 export function getAuthToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY);

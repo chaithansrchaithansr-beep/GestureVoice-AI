@@ -97,7 +97,8 @@ function speakWithBrowserSynthesis(opts: SpeakOptions): boolean {
   utterance.lang = meta.bcp47;
   utterance.rate = Math.max(0.5, Math.min(2, opts.rate ?? 1));
   utterance.volume = Math.max(0, Math.min(1, opts.volume ?? 1));
-  utterance.pitch = Math.max(0.5, Math.min(2, opts.pitch ?? 1));
+  const defaultGenderPitch = opts.voiceGender?.toLowerCase() === "male" ? 0.82 : 1.04;
+  utterance.pitch = Math.max(0.5, Math.min(2, opts.pitch ?? defaultGenderPitch));
 
   const voices = window.speechSynthesis.getVoices();
   if (opts.voiceName) {

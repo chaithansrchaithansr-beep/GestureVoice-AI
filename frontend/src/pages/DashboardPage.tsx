@@ -23,7 +23,7 @@ import { getLanguageMeta } from "../utils/languages";
 import { speakMessage } from "../utils/speech";
 
 export const DashboardPage: React.FC = () => {
-  const { user, settings, gestures } = useAuth();
+  const { user, settings, gestures, updateSettings } = useAuth();
   const navigate = useNavigate();
   const [history, setHistory] = useState<CommunicationLog[]>([]);
 
@@ -119,7 +119,7 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Welcome */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl p-6 bg-gradient-to-r from-sky-950/60 via-indigo-950/50 to-violet-950/55 border border-sky-400/25 shadow-xl flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
             <Sparkles className="w-3.5 h-3.5" /> Personal Voice Command Center
@@ -127,18 +127,36 @@ export const DashboardPage: React.FC = () => {
           <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Welcome, {user?.profile?.display_name || user?.full_name}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Your custom gestures and multilingual voice engine are ready.
+          <p className="mt-1 text-sm text-slate-300">
+            Your custom gestures, neural Male & Female voices, and 17-language engine are ready.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {settings && (
+            <div className="inline-flex rounded-xl bg-slate-950/80 border border-slate-700/80 p-1">
+              {(["female", "male"] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => void updateSettings({ preferred_voice_gender: g })}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition ${
+                    settings.preferred_voice_gender === g
+                      ? "bg-gradient-to-r from-sky-500/30 to-violet-500/30 text-white border border-sky-400/40"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {g} Voice
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => navigate("/settings")}
             className="px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-sm text-slate-200 hover:border-sky-400/50 inline-flex items-center gap-2 transition"
           >
-            <Settings className="w-4 h-4 text-sky-400" /> Language & Voice Settings
+            <Settings className="w-4 h-4 text-sky-400" /> Settings
           </button>
           <button
             type="button"
@@ -241,6 +259,43 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Guided Starter Gesture Templates */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <PlusCircle className="w-5 h-5 text-violet-400" /> Guided Gesture Templates
+          </h2>
+          <span className="text-xs text-slate-400">Click any template to record your own hand sign</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { name: "Water Request", msg: "I need water.", cat: "food" },
+            { name: "Need Help", msg: "I need help.", cat: "health" },
+            { name: "Hungry", msg: "I am hungry.", cat: "food" },
+            { name: "Call Family", msg: "Please call my family.", cat: "family" },
+          ].map((tpl) => (
+            <button
+              key={tpl.name}
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/create-gesture?templateName=${encodeURIComponent(tpl.name)}&templateMsg=${encodeURIComponent(
+                    tpl.msg
+                  )}&templateCat=${encodeURIComponent(tpl.cat)}`
+                )
+              }
+              className="p-4 rounded-2xl glass-panel glass-panel-hover text-left flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white">{tpl.name}</p>
+                <p className="text-xs text-violet-300 truncate mt-0.5">“{tpl.msg}”</p>
+              </div>
+              <PlusCircle className="w-5 h-5 text-violet-400 shrink-0" />
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Main Feature Launchers */}
       <div>

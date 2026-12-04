@@ -42,6 +42,9 @@ export const LiveRecognitionPage: React.FC = () => {
   const [overrideLanguage, setOverrideLanguage] = useState<string>(
     settings?.preferred_language || ""
   );
+  const [overrideGender, setOverrideGender] = useState<string>(
+    settings?.preferred_voice_gender || ""
+  );
   const [practiceMode, setPracticeMode] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [result, setResult] = useState<RecognitionResponse | null>(null);
@@ -173,7 +176,7 @@ export const LiveRecognitionPage: React.FC = () => {
               res.language || settings?.preferred_language || "en",
               res.speech_rate,
               res.speech_volume,
-              res.voice_gender || "female",
+              overrideGender || res.voice_gender || "female",
               res.voice_name
             );
           }
@@ -262,6 +265,23 @@ export const LiveRecognitionPage: React.FC = () => {
               </option>
             ))}
           </select>
+
+          <div className="inline-flex rounded-xl bg-slate-900 border border-slate-700 p-0.5 text-xs">
+            {(["", "female", "male"] as const).map((g) => (
+              <button
+                key={g || "auto"}
+                type="button"
+                onClick={() => setOverrideGender(g)}
+                className={`px-2.5 py-1.5 rounded-lg font-semibold capitalize transition ${
+                  overrideGender === g
+                    ? "bg-sky-500/25 text-sky-200"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {g ? g : "Auto"}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
